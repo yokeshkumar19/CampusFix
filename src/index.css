@@ -28,7 +28,7 @@
     touch-action: pan-x pan-y;
     -webkit-text-size-adjust: 100%;
     overflow-x: hidden;
-    max-width: 100vw;
+    max-width: 100%;
   }
 
   body {
@@ -45,12 +45,12 @@
     line-height: 1.5;
     touch-action: pan-x pan-y;
     overflow-x: hidden;
-    max-width: 100vw;
+    max-width: 100%;
   }
 
   #root {
     overflow-x: hidden;
-    max-width: 100vw;
+    max-width: 100%;
   }
 
   /* Prevent mobile browsers (especially iOS Safari) from auto-zooming when tapping inputs */
