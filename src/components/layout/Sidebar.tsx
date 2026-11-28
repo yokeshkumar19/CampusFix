@@ -114,15 +114,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
       >
         <div className="p-3.5 space-y-4">
-          {/* Brand Logo in Sidebar */}
-          <div className="px-2 py-1 flex items-center justify-center bg-white rounded-lg border border-[#EBD0C2] shadow-2xs">
-            <img
-              src="/campusfix-logo.png"
-              alt="CampusFix"
-              className="h-9 w-auto object-contain"
-            />
-          </div>
-
           {/* Facility station info */}
           <div className="p-3 rounded-lg bg-white border border-[#E0BCA9] shadow-2xs">
             <span className="text-[11px] text-[#7D4D38] font-medium block">
