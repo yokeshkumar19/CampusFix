@@ -43,57 +43,60 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           <span className="text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight">Overview</span>
         </button>
 
-        {/* Report an Issue CTA (Prominent button) */}
-        <button
-          type="button"
-          onClick={() => onNavigate('report')}
-          className={`flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
-            activePage === 'report'
-              ? 'text-[#E84A27] font-semibold'
-              : 'text-[#7D4D38] hover:text-[#3B1F14] active:bg-[#FAEAE0]'
-          }`}
-          aria-current={activePage === 'report' ? 'page' : undefined}
-        >
-          <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform active:scale-95 ${
-            activePage === 'report'
-              ? 'bg-[#E84A27] text-white shadow-xs'
-              : 'bg-[#FAEAE0] text-[#E84A27] border border-[#E0BCA9]'
-          }`}>
-            <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-            </svg>
-          </div>
-          <span className="text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight">Report</span>
-        </button>
+        {/* Center Primary Action: Triage Queue for Admins, Report for Students */}
+        {isAdmin ? (
+          <button
+            type="button"
+            onClick={() => onNavigate('admin')}
+            className={`flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
+              activePage === 'admin'
+                ? 'text-[#E84A27] font-semibold'
+                : 'text-[#7D4D38] hover:text-[#3B1F14] active:bg-[#FAEAE0]'
+            }`}
+            aria-current={activePage === 'admin' ? 'page' : undefined}
+          >
+            <div className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-transform active:scale-95 ${
+              activePage === 'admin'
+                ? 'bg-[#3B1F14] text-white shadow-xs'
+                : 'bg-[#FAEAE0] text-[#3B1F14] border border-[#E0BCA9]'
+            }`}>
+              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              {triageCount > 0 && (
+                <span className="absolute -top-1 -right-1 px-1.5 py-0.2 bg-[#E84A27] text-white text-[9px] font-mono font-bold rounded-full min-w-4 text-center leading-tight">
+                  {triageCount}
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight font-semibold">Triage</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onNavigate('report')}
+            className={`flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
+              activePage === 'report'
+                ? 'text-[#E84A27] font-semibold'
+                : 'text-[#7D4D38] hover:text-[#3B1F14] active:bg-[#FAEAE0]'
+            }`}
+            aria-current={activePage === 'report' ? 'page' : undefined}
+          >
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform active:scale-95 ${
+              activePage === 'report'
+                ? 'bg-[#E84A27] text-white shadow-xs'
+                : 'bg-[#FAEAE0] text-[#E84A27] border border-[#E0BCA9]'
+            }`}>
+              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+            <span className="text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight font-semibold">Report</span>
+          </button>
+        )}
 
-        {/* My Reports / Filed Reports */}
-        <button
-          type="button"
-          onClick={() => onNavigate('my_reports')}
-          className={`relative flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
-            activePage === 'my_reports'
-              ? 'text-[#E84A27] font-semibold'
-              : 'text-[#7D4D38] hover:text-[#3B1F14] active:bg-[#FAEAE0]'
-          }`}
-          aria-current={activePage === 'my_reports' ? 'page' : undefined}
-        >
-          <div className="relative">
-            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={activePage === 'my_reports' ? 2.2 : 1.75} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-            {myReports.length > 0 && (
-              <span className="absolute -top-1 -right-2 px-1.5 py-0.2 bg-[#E84A27] text-white text-[9px] font-mono font-bold rounded-full min-w-4 text-center leading-tight">
-                {myReports.length}
-              </span>
-            )}
-          </div>
-          <span className="text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight">
-            {isAdmin ? 'Records' : 'My reports'}
-          </span>
-        </button>
-
-        {/* Administrator Tab (if admin) */}
-        {isAdmin && (
+        {/* Third Tab: All Work Orders for Admin, My Reports for Student */}
+        {isAdmin ? (
           <button
             type="button"
             onClick={() => onNavigate('admin')}
@@ -106,15 +109,38 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           >
             <div className="relative">
               <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={activePage === 'admin' ? 2.2 : 1.75} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={activePage === 'admin' ? 2.2 : 1.75} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
-              {triageCount > 0 && (
+              {issues.length > 0 && (
                 <span className="absolute -top-1 -right-2 px-1.5 py-0.2 bg-[#3B1F14] text-white text-[9px] font-mono font-bold rounded-full min-w-4 text-center leading-tight">
-                  {triageCount}
+                  {issues.length}
                 </span>
               )}
             </div>
-            <span className="text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight">Triage</span>
+            <span className="text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight">Work orders</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onNavigate('my_reports')}
+            className={`relative flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
+              activePage === 'my_reports'
+                ? 'text-[#E84A27] font-semibold'
+                : 'text-[#7D4D38] hover:text-[#3B1F14] active:bg-[#FAEAE0]'
+            }`}
+            aria-current={activePage === 'my_reports' ? 'page' : undefined}
+          >
+            <div className="relative">
+              <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={activePage === 'my_reports' ? 2.2 : 1.75} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              {myReports.length > 0 && (
+                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 bg-[#E84A27] text-white text-[9px] font-mono font-bold rounded-full min-w-4 text-center leading-tight">
+                  {myReports.length}
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight">My reports</span>
           </button>
         )}
       </div>
