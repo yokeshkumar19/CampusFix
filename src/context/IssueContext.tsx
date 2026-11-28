@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { IssueReport, IssueFormPayload, IssueStatus, IssueCategory } from '../types/issue';
 import type { UserRole } from '../types/auth';
 import { useAuth } from './AuthContext';
 import { campusApi } from '../lib/api';
 import { getStoredIssues } from '../lib/storage';
+import { subscribeToReportsFromFirestore } from '../lib/firestoreService';
 
 interface IssueContextValue {
   issues: IssueReport[];
@@ -43,6 +44,16 @@ export const IssueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [selectedCategory, setSelectedCategory] = useState<IssueCategory | 'all'>('all');
   const [selectedStatus, setSelectedStatus] = useState<IssueStatus | 'all'>('all');
   const [selectedBuilding, setSelectedBuilding] = useState<string | 'all'>('all');
+
+  // Real-time synchronization across all devices and accounts
+  useEffect(() => {
+    const unsubscribe = subscribeToReportsFromFirestore((remoteReports) => {
+      setIssues(remoteReports);
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   // Compute strictly the current user's submitted reports
   const myReports = React.useMemo(() => {

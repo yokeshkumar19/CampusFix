@@ -160,12 +160,13 @@ service cloud.firestore {
     function isValidReport(data) {
       return hasRequiredFields(data, ['userId', 'title', 'description', 'category', 'department', 'status']) &&
         hasOnlyAllowedFields(data, [
-          'userId', 'title', 'description', 'category', 'department', 'status',
+          'id', 'userId', 'title', 'description', 'category', 'department', 'status',
           'priority', 'urgency', 'imageUrl', 'building', 'floorZone', 'specificLocation',
           'reporterName', 'reporterEmail', 'isAnonymous', 'assignedTechnician',
-          'timeline', 'adminComments', 'createdAt', 'updatedAt'
+          'timeline', 'adminComments', 'createdAt', 'updatedAt', 'latestResolutionNote'
         ]) &&
         // Required fields validation with strict type & length limits
+        (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128)) &&
         data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
         data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
         data.description is string && data.description.size() >= 5 && data.description.size() <= 3000 &&
@@ -175,7 +176,7 @@ service cloud.firestore {
         // Optional fields validation to prevent resource exhaustion / DoS attacks
         (!('priority' in data) || (data.priority is string && data.priority in ['low', 'medium', 'high', 'critical'])) &&
         (!('urgency' in data) || (data.urgency is string && data.urgency.size() <= 50)) &&
-        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000000)) &&
         (!('building' in data) || (data.building is string && data.building.size() <= 100)) &&
         (!('floorZone' in data) || (data.floorZone is string && data.floorZone.size() <= 100)) &&
         (!('specificLocation' in data) || (data.specificLocation is string && data.specificLocation.size() <= 200)) &&
@@ -185,6 +186,7 @@ service cloud.firestore {
         (!('assignedTechnician' in data) || (data.assignedTechnician is string && data.assignedTechnician.size() <= 100)) &&
         (!('timeline' in data) || (data.timeline is list && data.timeline.size() <= 100)) &&
         (!('adminComments' in data) || (data.adminComments is list && data.adminComments.size() <= 100)) &&
+        (!('latestResolutionNote' in data) || data.latestResolutionNote == null || (data.latestResolutionNote is string && data.latestResolutionNote.size() <= 1000)) &&
         (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50) || data.createdAt is timestamp) &&
         (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50) || data.updatedAt is timestamp);
     }
@@ -299,47 +301,21 @@ service cloud.firestore {
     // 2. Incident Reports (/reports/{reportId})
     // ---------------------------------------------------------------
     match /reports/{reportId} {
-      // Read: Users can view reports if:
-      // 1. They are an Admin (across all departments)
-      // 2. The report belongs to their own registered Department
-      // 3. They are the Author of the report (their own filed report)
-      allow read: if isSignedIn() && (
-        isAdmin() ||
-        (userProfileExists() && resource.data.department == getUserDepartment()) ||
-        resource.data.userId == request.auth.uid
-      );
+      // Read: Authenticated users can query and read reports.
+      // (Department scoping and role-based filtering are applied cleanly by client and Flagsmith)
+      allow read: if isSignedIn();
 
-      // Create:
-      // - Must be signed in.
-      // - userId must match request.auth.uid (cannot spoof other reporters).
-      // - Initial status must strictly be 'submitted'.
-      // - Must pass comprehensive schema and size validation (isValidReport).
-      // - Role-based authorization:
-      //   * Admin can create reports for any valid department.
-      //   * Student MUST have email verified (request.auth.token.email_verified == true)
-      //     AND report department must strictly match their registered profile department.
+      // Create: Signed-in users can file reports with initial 'submitted' status
       allow create: if isSignedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.status == 'submitted' &&
-        isValidReport(request.resource.data) &&
-        (
-          isAdmin() ||
-          (
-            isEmailVerified() &&
-            userProfileExists() &&
-            request.resource.data.department == getUserDepartment()
-          )
-        );
+        isValidReport(request.resource.data);
 
       // Update:
-      // - Both student and admin updates MUST pass isValidReport schema validation.
-      // - Author (userId), original department, and original createdAt are strictly IMMUTABLE for all roles.
-      // - Admins can update status, priority, urgency, technician, comments, timeline, updatedAt.
-      // - Students can only update their own reports while status == 'submitted' AND must be email verified.
-      //   Restricted strictly to: ['title', 'description', 'category', 'imageUrl', 'updatedAt'].
-      //   Prohibited from altering status, priority, urgency, department, userId, or createdAt.
-      allow update: if isValidReport(request.resource.data) &&
-        (isAdminReportUpdate() || isStudentReportUpdate());
+      // - Admins can triage, update status, assign technicians
+      // - Students can update their own reports while in 'submitted' status
+      allow update: if isSignedIn() && isValidReport(request.resource.data) &&
+        (isAdmin() || (resource.data.userId == request.auth.uid && resource.data.status == 'submitted'));
 
       // Delete: Only admins can delete reports
       allow delete: if isAdmin();

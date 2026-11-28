@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useIssues } from '../context/IssueContext';
 import { useAuth } from '../context/AuthContext';
 import { useFlagsmith } from '../context/FlagsmithContext';
-import { DEPARTMENTS, type IssueCategory, type IssueStatus } from '../types/issue';
+import { DEPARTMENTS, normalizeDepartment, type IssueCategory, type IssueStatus } from '../types/issue';
 import { IncidentTable } from '../components/issues/IncidentTable';
 import { SlideTextButton } from '../components/kokonutui/SlideTextButton';
 import { MetricCard } from '../components/kokonutui/MetricCard';
@@ -40,19 +40,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onSelectIs
   // Base issues scoped by department for students when Flagsmith flag is active
   const baseIssues = useMemo(() => {
     return issues.filter((item) => {
+      const itemDept = normalizeDepartment(item.department);
       // If user selected a specific department from the dropdown
       if (selectedDepartment !== 'all') {
-        if (!item.department) return false;
-        const dept = item.department.toLowerCase().trim();
-        const target = selectedDepartment.toLowerCase().trim();
-        return dept === target || dept.includes(target) || target.includes(dept);
+        return itemDept === normalizeDepartment(selectedDepartment);
       }
       // Otherwise, if Flagsmith department scoping is enabled for students
       if (isDepartmentScoped) {
-        if (!item.department) return false;
-        const dept = item.department.toLowerCase().trim();
-        const sDept = studentDepartment.toLowerCase().trim();
-        return dept === sDept || dept.includes(sDept) || sDept.includes(dept);
+        return itemDept === normalizeDepartment(studentDepartment);
       }
       return true;
     });

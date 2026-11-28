@@ -22,6 +22,33 @@ export const DEPARTMENTS = [
 
 export type DepartmentCode = (typeof DEPARTMENTS)[number]['id'];
 
+export function normalizeDepartment(dept?: string): string {
+  if (!dept) return '';
+  const cleaned = dept.trim().toUpperCase();
+  if (cleaned.includes('CSE') || cleaned.includes('COMPUTER SCIENCE')) {
+    return 'CSE';
+  }
+  if (cleaned.includes('AIDS') || cleaned.includes('ARTIFICIAL INTELLIGENCE') || cleaned.includes('DATA SCIENCE')) {
+    return 'AIDS';
+  }
+  if (cleaned.includes('ECE') || cleaned.includes('ELECTRONICS')) {
+    return 'ECE';
+  }
+  if (cleaned.includes('VLSI')) {
+    return 'VLSI';
+  }
+  if (cleaned.includes('BIOTECH') || cleaned.includes('BIOTECHNOLOGY')) {
+    return 'BIOTECH';
+  }
+  if (cleaned.includes('CCE') || cleaned.includes('COMMUNICATION ENGINEERING')) {
+    return 'CCE';
+  }
+  if (cleaned.includes('CSBS') || cleaned.includes('BUSINESS SYSTEMS')) {
+    return 'CSBS';
+  }
+  return cleaned;
+}
+
 export interface TimelineEvent {
   id: string;
   timestamp: string;

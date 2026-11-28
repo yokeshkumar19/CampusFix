@@ -9,6 +9,7 @@ import {
   where,
   serverTimestamp,
   updateDoc,
+  onSnapshot,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './firebase';
 import type { IssueReport, IssueStatus } from '../types/issue';
@@ -103,6 +104,39 @@ export async function createReportInFirestore(report: IssueReport): Promise<void
     });
   } catch (err) {
     console.warn('[Firestore] Failed to persist report in Firestore, using storage cache:', err);
+  }
+}
+
+/**
+ * Subscribes to real-time updates for reports from Firestore
+ */
+export function subscribeToReportsFromFirestore(
+  onUpdate: (reports: IssueReport[]) => void
+): () => void {
+  if (!isFirebaseConfigured) {
+    return () => {};
+  }
+  try {
+    const reportsRef = collection(db, 'reports');
+    const unsubscribe = onSnapshot(
+      reportsRef,
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const remoteReports = snapshot.docs.map((docSnap) => docSnap.data() as IssueReport);
+          saveStoredIssues(remoteReports);
+          onUpdate(remoteReports);
+        } else {
+          onUpdate([]);
+        }
+      },
+      (error) => {
+        console.warn('[Firestore] Reports snapshot error:', error);
+      }
+    );
+    return unsubscribe;
+  } catch (err) {
+    console.warn('[Firestore] Could not attach reports snapshot listener:', err);
+    return () => {};
   }
 }
 
