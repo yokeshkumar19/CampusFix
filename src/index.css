@@ -27,6 +27,8 @@
     scroll-behavior: smooth;
     touch-action: pan-x pan-y;
     -webkit-text-size-adjust: 100%;
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   body {
@@ -42,6 +44,13 @@
     min-height: 100vh;
     line-height: 1.5;
     touch-action: pan-x pan-y;
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  #root {
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   /* Prevent mobile browsers (especially iOS Safari) from auto-zooming when tapping inputs */

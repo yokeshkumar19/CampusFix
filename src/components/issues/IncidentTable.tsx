@@ -100,19 +100,19 @@ export const IncidentTable: React.FC<IncidentTableProps> = ({
   return (
     <div className="bg-[#FFFBF7] border border-[#EBD0C2] rounded-xl overflow-hidden shadow-2xs">
       {/* Desktop Table View */}
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-left text-sm border-collapse">
+      <div className="hidden md:block overflow-x-hidden">
+        <table className="w-full text-left text-sm border-collapse table-fixed">
           <thead>
             <tr className="bg-[#FAEAE0] border-b border-[#EBD0C2] text-[#3B1F14] font-medium text-xs">
-              <th scope="col" className="py-3 px-4 w-32">Ticket</th>
-              <th scope="col" className="py-3 px-4">Status</th>
-              <th scope="col" className="py-3 px-4">Incident summary</th>
-              <th scope="col" className="py-3 px-4">Venue</th>
-              <th scope="col" className="py-3 px-4">Category</th>
-              <th scope="col" className="py-3 px-4">Priority</th>
-              <th scope="col" className="py-3 px-4 w-28 text-right">Reported</th>
-              {isAdmin && <th scope="col" className="py-3 px-4 w-32 text-right">Admin action</th>}
-              <th scope="col" className="py-3 px-4 w-12 text-right"><span className="sr-only">Inspect</span></th>
+              <th scope="col" className="py-3 px-3 w-28">Ticket</th>
+              <th scope="col" className="py-3 px-3 w-28">Status</th>
+              <th scope="col" className="py-3 px-3">Incident summary</th>
+              <th scope="col" className="py-3 px-3 w-36">Venue</th>
+              <th scope="col" className="py-3 px-3 w-28 hidden xl:table-cell">Category</th>
+              <th scope="col" className="py-3 px-3 w-24">Priority</th>
+              <th scope="col" className="py-3 px-3 w-20 text-right hidden lg:table-cell">Reported</th>
+              {isAdmin && <th scope="col" className="py-3 px-3 w-28 text-right">Admin action</th>}
+              <th scope="col" className="py-3 px-2 w-8 text-right"><span className="sr-only">Inspect</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F5E6DC]">
@@ -129,62 +129,62 @@ export const IncidentTable: React.FC<IncidentTableProps> = ({
                   className="group hover:bg-[#FFF8F4] transition-colors duration-150 cursor-pointer"
                 >
                   {/* ID */}
-                  <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#3B1F14] group-hover:text-[#E84A27] whitespace-nowrap">
+                  <td className="py-3 px-3 font-mono text-xs font-semibold text-[#3B1F14] group-hover:text-[#E84A27] truncate">
                     {issue.id}
                   </td>
 
                   {/* Status */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
+                  <td className="py-3 px-3">
                     <StatusBadge status={issue.status} size="sm" />
                   </td>
 
                   {/* Title & Preview */}
-                  <td className="py-3.5 px-4 max-w-sm">
+                  <td className="py-3 px-3 truncate">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectIssue(issue.id);
                       }}
-                      className="text-left font-medium text-[#3B1F14] text-sm group-hover:text-[#E84A27] transition-colors truncate block w-full focus:outline-none focus-visible:underline"
+                      className="text-left font-medium text-[#3B1F14] text-xs sm:text-sm group-hover:text-[#E84A27] transition-colors truncate block w-full focus:outline-none focus-visible:underline cursor-pointer"
                     >
                       {issue.title}
                     </button>
                   </td>
 
                   {/* Campus Location */}
-                  <td className="py-3.5 px-4 whitespace-nowrap text-[#633B2B]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium text-[#3B1F14] text-sm block">{issue.building}</span>
+                  <td className="py-3 px-3 text-[#633B2B] truncate">
+                    <div className="flex items-center gap-1 truncate">
+                      <span className="font-medium text-[#3B1F14] text-xs truncate block">{issue.building}</span>
                       {issue.department && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#FFF5EF] text-[#E84A27] border border-[#EBD0C2] shrink-0">
+                        <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-[#FFF5EF] text-[#E84A27] border border-[#EBD0C2] shrink-0">
                           {issue.department}
                         </span>
                       )}
                     </div>
-                    <span className="text-[#7D4D38] block text-xs mt-0.5">{issue.specificLocation}</span>
+                    <span className="text-[#7D4D38] block text-[11px] truncate mt-0.5">{issue.specificLocation}</span>
                   </td>
 
                   {/* Category */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    <span className="px-2.5 py-1 rounded-md bg-[#FAEAE0] text-[#3B1F14] font-normal text-xs border border-[#EBD0C2]">
+                  <td className="py-3 px-3 hidden xl:table-cell truncate">
+                    <span className="px-2 py-0.5 rounded-md bg-[#FAEAE0] text-[#3B1F14] font-normal text-xs border border-[#EBD0C2] truncate inline-block max-w-full">
                       {issue.category}
                     </span>
                   </td>
 
                   {/* Priority */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
+                  <td className="py-3 px-3">
                     <UrgencyBadge urgency={issue.urgency} />
                   </td>
 
                   {/* Submission Date */}
-                  <td className="py-3.5 px-4 whitespace-nowrap text-right font-mono text-xs text-[#7D4D38] tabular-nums">
+                  <td className="py-3 px-3 text-right font-mono text-xs text-[#7D4D38] tabular-nums hidden lg:table-cell">
                     {formattedDate}
                   </td>
 
                   {/* Admin Direct Action */}
                   {isAdmin && (
-                    <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                    <td className="py-3 px-3 text-right truncate">
                       {onStatusClick ? (
                         <button
                           type="button"
@@ -192,7 +192,7 @@ export const IncidentTable: React.FC<IncidentTableProps> = ({
                             e.stopPropagation();
                             onStatusClick(issue);
                           }}
-                          className="text-xs font-medium text-[#E84A27] hover:text-[#D43C1B] hover:underline"
+                          className="text-xs font-medium text-[#E84A27] hover:text-[#D43C1B] hover:underline cursor-pointer"
                         >
                           Change status
                         </button>
@@ -203,7 +203,7 @@ export const IncidentTable: React.FC<IncidentTableProps> = ({
                   )}
 
                   {/* Action arrow */}
-                  <td className="py-3.5 px-4 text-right text-xs text-[#A87B68] group-hover:text-[#E84A27]">
+                  <td className="py-3 px-2 text-right text-xs text-[#A87B68] group-hover:text-[#E84A27]">
                     →
                   </td>
                 </tr>
