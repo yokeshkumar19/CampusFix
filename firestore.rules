@@ -1,0 +1,369 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model & Architecture Documentation
+    // ===============================================================
+    //
+    // Collection: /users/{uid}
+    // Document ID: Firebase Auth UID
+    // Fields:
+    //   - uid: string, required, 1..128 chars. Must match {uid} wildcard and request.auth.uid. Immutable on update.
+    //   - name: string, required, 1..100 chars.
+    //   - email: string, required, 5..150 chars, valid email format. Must match request.auth.token.email.
+    //   - role: string, required, enum ['student', 'admin'].
+    //           Public client registration strictly permits 'student'. Admin provisioned via backend/Admin SDK.
+    //           Immutable on update for students; only admins can adjust roles.
+    //   - department: string, required, 2..100 chars. Selected at registration.
+    //           Immutable on update for students; only admins can reassign departments.
+    //   - createdAt: string or timestamp (optional, immutable for all roles).
+    //   - updatedAt: string or timestamp (optional).
+    //   - emailVerified: bool (optional). If provided, must match request.auth.token.email_verified.
+    //           Never trusted as authorization proof in security rules.
+    //
+    // Collection: /reports/{reportId}
+    // Document ID: Incident Report identifier (e.g., auto-ID or CFX-YYYY-XXXX)
+    // Fields:
+    //   - userId: string, required, 1..128 chars. Matches reporter request.auth.uid.
+    //           Strictly immutable for ALL roles (including admins) to guarantee audit integrity.
+    //   - title: string, required, 3..200 chars.
+    //   - description: string, required, 5..3000 chars.
+    //   - category: string, required, 1..100 chars.
+    //   - department: string, required, 1..100 chars. Matches user profile department on creation.
+    //           Strictly immutable for ALL roles (including admins).
+    //   - status: string, required, must be 'submitted' on creation.
+    //           Allowed values: ['submitted', 'under_review', 'in_progress', 'resolved'].
+    //           Immutable for students; editable only by admins.
+    //   - priority: string (optional), enum ['low', 'medium', 'high', 'critical'].
+    //           Immutable for students; editable only by admins.
+    //   - urgency: string (optional, 1..50 chars, legacy alias for priority).
+    //           Immutable for students.
+    //   - imageUrl: string (optional, URL or path <= 1000 chars).
+    //   - building: string (optional, 1..100 chars).
+    //   - floorZone: string (optional, 1..100 chars).
+    //   - specificLocation: string (optional, 1..200 chars).
+    //   - reporterName: string (optional, 1..100 chars).
+    //   - reporterEmail: string (optional, 5..150 chars).
+    //   - isAnonymous: bool (optional).
+    //   - assignedTechnician: string (optional, 1..100 chars, admin managed).
+    //   - timeline: list (optional, max 100 entries).
+    //   - adminComments: list (optional, max 100 entries, admin managed).
+    //   - createdAt: string or timestamp (optional, immutable for all roles).
+    //   - updatedAt: string or timestamp (optional).
+    //
+    // Collection: /experiment_events/{eventId}
+    // Document ID: Event auto-ID
+    // Fields:
+    //   - userId: string, required, must match request.auth.uid.
+    //   - eventType: string, required, strictly in ['form_viewed', 'report_submitted'].
+    //   - experimentName: string, required, strictly 'report_form_variant'.
+    //   - variant: string, required, strictly in ['A', 'B', 'version_a', 'version_b'].
+    //   - timestamp: string or timestamp, required (if timestamp, must be <= request.time).
+    //   - metadata: map (optional).
+    //   - createdAt: string or timestamp (optional).
+    //
+    // ===============================================================
+
+    // ---------------------------------------------------------------
+    // Global Default Deny
+    // ---------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------------
+    // Core Helper Functions
+    // ---------------------------------------------------------------
+
+    // Verify client has an active authenticated session
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Verify client is the owner of a resource by UID
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Verify client has email verified via Firebase Authentication token claim.
+    // CRITICAL: Evaluates request.auth.token.email_verified directly.
+    // Never trust Firestore document field 'emailVerified' as proof of verification.
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Fetch user profile data from Firestore
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // Check if user has an existing profile document in Firestore
+    function userProfileExists() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // Check if the authenticated user holds the 'admin' role.
+    // Derived from trusted sources:
+    // 1. Firebase Auth custom claim (request.auth.token.admin == true)
+    // 2. Pre-existing user document role ('admin') in /users/{uid}
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        (userProfileExists() && getUserData().role == 'admin')
+      );
+    }
+
+    // Retrieve the authenticated user's registered department
+    function getUserDepartment() {
+      return getUserData().department;
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Check that document contains only recognized schema fields
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    // Check that all required fields are present
+    function hasRequiredFields(data, requiredFields) {
+      return data.keys().hasAll(requiredFields);
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators: Users Collection
+    // ---------------------------------------------------------------
+
+    function isValidUser(data) {
+      return hasRequiredFields(data, ['uid', 'name', 'email', 'role', 'department']) &&
+        hasOnlyAllowedFields(data, ['uid', 'name', 'email', 'role', 'department', 'createdAt', 'updatedAt', 'emailVerified']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() <= 150 && isValidEmail(data.email) &&
+        data.role in ['student', 'admin'] &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 100 &&
+        (!('emailVerified' in data) || data.emailVerified is bool) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50) || data.updatedAt is timestamp);
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators: Reports Collection
+    // ---------------------------------------------------------------
+
+    function isValidReport(data) {
+      return hasRequiredFields(data, ['userId', 'title', 'description', 'category', 'department', 'status']) &&
+        hasOnlyAllowedFields(data, [
+          'userId', 'title', 'description', 'category', 'department', 'status',
+          'priority', 'urgency', 'imageUrl', 'building', 'floorZone', 'specificLocation',
+          'reporterName', 'reporterEmail', 'isAnonymous', 'assignedTechnician',
+          'timeline', 'adminComments', 'createdAt', 'updatedAt'
+        ]) &&
+        // Required fields validation with strict type & length limits
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 3000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 100 &&
+        data.status in ['submitted', 'under_review', 'in_progress', 'resolved'] &&
+        // Optional fields validation to prevent resource exhaustion / DoS attacks
+        (!('priority' in data) || (data.priority is string && data.priority in ['low', 'medium', 'high', 'critical'])) &&
+        (!('urgency' in data) || (data.urgency is string && data.urgency.size() <= 50)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000)) &&
+        (!('building' in data) || (data.building is string && data.building.size() <= 100)) &&
+        (!('floorZone' in data) || (data.floorZone is string && data.floorZone.size() <= 100)) &&
+        (!('specificLocation' in data) || (data.specificLocation is string && data.specificLocation.size() <= 200)) &&
+        (!('reporterName' in data) || (data.reporterName is string && data.reporterName.size() <= 100)) &&
+        (!('reporterEmail' in data) || (data.reporterEmail is string && data.reporterEmail.size() <= 150)) &&
+        (!('isAnonymous' in data) || (data.isAnonymous is bool)) &&
+        (!('assignedTechnician' in data) || (data.assignedTechnician is string && data.assignedTechnician.size() <= 100)) &&
+        (!('timeline' in data) || (data.timeline is list && data.timeline.size() <= 100)) &&
+        (!('adminComments' in data) || (data.adminComments is list && data.adminComments.size() <= 100)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50) || data.updatedAt is timestamp);
+    }
+
+    // Rules for student updating their own report:
+    // 1. Report must currently be in 'submitted' status
+    // 2. Caller must be email verified via Firebase Auth claim
+    // 3. Caller must be the author (userId == auth.uid)
+    // 4. Only permitted fields can be changed: title, description, category, imageUrl, updatedAt
+    // 5. Critical fields (userId, department, status, priority, urgency, createdAt) must NOT be modified
+    function isStudentReportUpdate() {
+      return isSignedIn() &&
+        isEmailVerified() &&
+        resource.data.userId == request.auth.uid &&
+        resource.data.status == 'submitted' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'category', 'imageUrl', 'updatedAt']) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.department == resource.data.department &&
+        request.resource.data.status == resource.data.status &&
+        !('priority' in request.resource.data.diff(resource.data).affectedKeys()) &&
+        !('urgency' in request.resource.data.diff(resource.data).affectedKeys()) &&
+        !('createdAt' in request.resource.data.diff(resource.data).affectedKeys());
+    }
+
+    // Rules for admin updating reports:
+    // 1. Caller must be admin
+    // 2. Report authorship (userId) and original department are strictly IMMUTABLE (protects audit trail)
+    // 3. Original createdAt timestamp is strictly IMMUTABLE
+    function isAdminReportUpdate() {
+      return isAdmin() &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.department == resource.data.department &&
+        !('createdAt' in request.resource.data.diff(resource.data).affectedKeys());
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators: Experiment Analytics Events Collection
+    // ---------------------------------------------------------------
+
+    function isValidExperimentEvent(data) {
+      return hasRequiredFields(data, ['userId', 'eventType', 'experimentName', 'variant', 'timestamp']) &&
+        hasOnlyAllowedFields(data, ['userId', 'eventType', 'experimentName', 'variant', 'metadata', 'timestamp', 'createdAt']) &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.eventType is string && data.eventType in ['form_viewed', 'report_submitted'] &&
+        data.experimentName is string && data.experimentName == 'report_form_variant' &&
+        data.variant is string && data.variant in ['A', 'B', 'version_a', 'version_b'] &&
+        ((data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 50) ||
+         (data.timestamp is timestamp && data.timestamp <= request.time)) &&
+        (!('metadata' in data) || data.metadata is map) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50) || data.createdAt is timestamp);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // ---------------------------------------------------------------
+    // 1. User Profiles (/users/{uid})
+    // ---------------------------------------------------------------
+    match /users/{uid} {
+      // PII Protection: Users can read only their own profile; admins can read any profile
+      allow read: if isSignedIn() && (isOwner(uid) || isAdmin());
+
+      // Create:
+      // - Must be authenticated and document ID must match request.auth.uid
+      // - Email in profile must match the actual email in request.auth.token.email
+      // - Public client registration as admin is strictly FORBIDDEN: role MUST be 'student'
+      // - If client sends emailVerified field, it MUST match the actual Auth claim request.auth.token.email_verified
+      allow create: if isSignedIn() &&
+        isOwner(uid) &&
+        isValidUser(request.resource.data) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.role == 'student' &&
+        (!('emailVerified' in request.resource.data) || request.resource.data.emailVerified == request.auth.token.email_verified);
+
+      // Update:
+      // - Student updates:
+      //   * role, uid, department are strictly IMMUTABLE
+      //   * createdAt is strictly IMMUTABLE
+      //   * email must match request.auth.token.email
+      //   * emailVerified must match request.auth.token.email_verified (cannot spoof verified status)
+      //   * Only intended fields ('name', 'email', 'emailVerified', 'updatedAt') can be changed
+      // - Admin updates:
+      //   * uid and createdAt remain IMMUTABLE
+      //   * can manage user role, department, etc.
+      allow update: if isSignedIn() &&
+        isValidUser(request.resource.data) &&
+        (
+          (
+            isOwner(uid) &&
+            request.resource.data.role == resource.data.role &&
+            request.resource.data.department == resource.data.department &&
+            request.resource.data.uid == resource.data.uid &&
+            request.resource.data.email == request.auth.token.email &&
+            !('createdAt' in request.resource.data.diff(resource.data).affectedKeys()) &&
+            (!('emailVerified' in request.resource.data) || request.resource.data.emailVerified == request.auth.token.email_verified) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'emailVerified', 'updatedAt'])
+          ) ||
+          (
+            isAdmin() &&
+            request.resource.data.uid == resource.data.uid &&
+            !('createdAt' in request.resource.data.diff(resource.data).affectedKeys())
+          )
+        );
+
+      // Delete: Only admins can delete user profiles
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // 2. Incident Reports (/reports/{reportId})
+    // ---------------------------------------------------------------
+    match /reports/{reportId} {
+      // Read: Users can view reports if:
+      // 1. They are an Admin (across all departments)
+      // 2. The report belongs to their own registered Department
+      // 3. They are the Author of the report (their own filed report)
+      allow read: if isSignedIn() && (
+        isAdmin() ||
+        (userProfileExists() && resource.data.department == getUserDepartment()) ||
+        resource.data.userId == request.auth.uid
+      );
+
+      // Create:
+      // - Must be signed in.
+      // - userId must match request.auth.uid (cannot spoof other reporters).
+      // - Initial status must strictly be 'submitted'.
+      // - Must pass comprehensive schema and size validation (isValidReport).
+      // - Role-based authorization:
+      //   * Admin can create reports for any valid department.
+      //   * Student MUST have email verified (request.auth.token.email_verified == true)
+      //     AND report department must strictly match their registered profile department.
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'submitted' &&
+        isValidReport(request.resource.data) &&
+        (
+          isAdmin() ||
+          (
+            isEmailVerified() &&
+            userProfileExists() &&
+            request.resource.data.department == getUserDepartment()
+          )
+        );
+
+      // Update:
+      // - Both student and admin updates MUST pass isValidReport schema validation.
+      // - Author (userId), original department, and original createdAt are strictly IMMUTABLE for all roles.
+      // - Admins can update status, priority, urgency, technician, comments, timeline, updatedAt.
+      // - Students can only update their own reports while status == 'submitted' AND must be email verified.
+      //   Restricted strictly to: ['title', 'description', 'category', 'imageUrl', 'updatedAt'].
+      //   Prohibited from altering status, priority, urgency, department, userId, or createdAt.
+      allow update: if isValidReport(request.resource.data) &&
+        (isAdminReportUpdate() || isStudentReportUpdate());
+
+      // Delete: Only admins can delete reports
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // 3. Experiment Analytics Events (/experiment_events/{eventId})
+    // ---------------------------------------------------------------
+    match /experiment_events/{eventId} {
+      // Read: Restricted to administrators
+      allow read: if isAdmin();
+
+      // Create: Authenticated users can log analytics events for their own session
+      // - userId must match request.auth.uid (cannot submit events on behalf of another user)
+      // - eventType strictly restricted to ['form_viewed', 'report_submitted']
+      // - experimentName strictly restricted to 'report_form_variant'
+      // - variant strictly restricted to ['A', 'B', 'version_a', 'version_b']
+      // - timestamp required, format / range checked
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidExperimentEvent(request.resource.data);
+
+      // Update & Delete: Append-only immutable log; all modifications and deletions forbidden
+      allow update, delete: if false;
+    }
+  }
+}
