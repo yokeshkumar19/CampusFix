@@ -10,9 +10,10 @@ import {
   serverTimestamp,
   updateDoc,
   onSnapshot,
+  arrayUnion,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './firebase';
-import type { IssueReport, IssueStatus } from '../types/issue';
+import type { IssueReport, IssueStatus, TimelineEvent, AdminComment } from '../types/issue';
 import type { User } from '../types/auth';
 import type { ReportFormVariant } from '../types/flagsmith';
 import {
@@ -203,25 +204,57 @@ export async function fetchAllReportsAdminFromFirestore(): Promise<IssueReport[]
 }
 
 /**
- * Updates status and triage details in Firestore
+ * Updates status and triage details in Firestore with audit log timeline event
  */
 export async function updateReportStatusInFirestore(
   reportId: string,
   newStatus: IssueStatus,
+  authorName: string = 'Campus Operations',
   noteText?: string,
   technicianName?: string
 ): Promise<void> {
   if (!isFirebaseConfigured) return;
   try {
     const reportRef = doc(db, 'reports', reportId);
+    const now = new Date().toISOString();
+    const finalNote = noteText?.trim() || `Status transitioned to ${newStatus.replace('_', ' ')}.`;
+    const timelineEvent: TimelineEvent = {
+      id: `t-${Date.now()}`,
+      timestamp: now,
+      status: newStatus,
+      author: authorName,
+      role: 'Operations Triage',
+      note: finalNote,
+    };
+
     await updateDoc(reportRef, {
       status: newStatus,
-      assignedTechnician: technicianName || null,
-      latestResolutionNote: noteText || null,
+      assignedTechnician: technicianName !== undefined ? technicianName : null,
+      latestResolutionNote: finalNote,
+      timeline: arrayUnion(timelineEvent),
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
     console.warn('[Firestore] Failed to update report status in Firestore:', err);
+  }
+}
+
+/**
+ * Appends admin or user comment to Firestore document
+ */
+export async function addCommentInFirestore(
+  reportId: string,
+  comment: AdminComment
+): Promise<void> {
+  if (!isFirebaseConfigured) return;
+  try {
+    const reportRef = doc(db, 'reports', reportId);
+    await updateDoc(reportRef, {
+      adminComments: arrayUnion(comment),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn('[Firestore] Failed to add comment in Firestore:', err);
   }
 }
 

@@ -309,12 +309,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </div>
 
             <Textarea
-              label="Audit note"
-              required
+              label="Audit log transition note"
               rows={3}
               value={auditNote}
               onChange={(e) => setAuditNote(e.target.value)}
-              helperText="Recorded in the permanent ticket timeline."
+              placeholder="e.g. Work order assigned to facilities team..."
+              helperText="Recorded permanently in ticket timeline."
             />
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EBD0C2]">

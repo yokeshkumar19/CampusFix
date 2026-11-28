@@ -72,7 +72,8 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
     setIsUpdatingStatus(true);
     setStatusError(null);
     try {
-      await updateStatus(issue.id, newStatus, statusNote, technicianName);
+      const noteToSave = statusNote.trim() || `Status updated to ${newStatus.replace('_', ' ')} by operations administrator.`;
+      await updateStatus(issue.id, newStatus, noteToSave, technicianName);
       setIsStatusModalOpen(false);
       setStatusNote('');
     } catch (err: unknown) {
@@ -370,10 +371,11 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
 
           <Textarea
             label="Audit log transition note"
-            required
             rows={3}
             value={statusNote}
             onChange={(e) => setStatusNote(e.target.value)}
+            placeholder="e.g. Technician dispatched, inspection in progress..."
+            helperText="Recorded permanently in ticket timeline."
           />
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#EBD0C2]">

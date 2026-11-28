@@ -1,4 +1,4 @@
-import type { IssueReport, IssueFormPayload, IssueStatus } from '../types/issue';
+import type { IssueReport, IssueFormPayload, IssueStatus, AdminComment } from '../types/issue';
 import type { User } from '../types/auth';
 import { auth } from './firebase';
 import { mapFirebaseUserToUser } from './auth';
@@ -15,6 +15,7 @@ import {
   fetchMyReportsFromFirestore,
   fetchAllReportsAdminFromFirestore,
   updateReportStatusInFirestore,
+  addCommentInFirestore,
   clearAllReportsFromFirestore,
   clearNonAdminUsersFromFirestore,
 } from './firestoreService';
@@ -116,8 +117,8 @@ export const campusApi = {
     // STRICT RBAC CHECK: Will throw 403 Forbidden if not admin
     const adminUser = assertAdminUser();
 
-    // Persist in Firestore
-    await updateReportStatusInFirestore(issueId, status, note, technician);
+    // Persist in Firestore with full timeline event
+    await updateReportStatusInFirestore(issueId, status, adminUser.name, note, technician);
 
     const updated = updateIssueStatusInStorage(
       issueId,
@@ -144,6 +145,15 @@ export const campusApi = {
     }
 
     const roleName = user.role === 'admin' ? 'Campus Administrator' : 'Student Reporter';
+    const comment: AdminComment = {
+      id: `c-${Date.now()}`,
+      author: user.name,
+      role: roleName,
+      timestamp: new Date().toISOString(),
+      message,
+    };
+
+    await addCommentInFirestore(issueId, comment);
     const updated = addAdminCommentToStorage(issueId, user.name, roleName, message);
     return updated;
   },
