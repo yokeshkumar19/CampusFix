@@ -341,7 +341,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onSelectIs
               setActiveCategory('all');
               setActiveStatus('all');
             }}
-            onReportIssue={() => onNavigate('report')}
+            onReportIssue={isAdmin ? undefined : () => onNavigate('report')}
           />
 
           <div className="flex items-center justify-between text-xs text-[#7D4D38] px-1 font-medium">
@@ -360,36 +360,59 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onSelectIs
 
         {/* Right Column (4 cols): Quick Launch & Activity */}
         <aside className="lg:col-span-4 space-y-4">
-          {/* Quick Issue Filing Launchpad */}
-          <div className="bg-[#FFFBF7] p-4 rounded-xl border border-[#EBD0C2] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-[#3B1F14] text-xs tracking-tight">
-                Report an issue
-              </h2>
-              <span className="text-[11px] text-[#7D4D38]">Direct dispatch</span>
-            </div>
-            <p className="text-xs text-[#7D4D38] leading-relaxed">
-              Select a facility trade category to start a work order request.
-            </p>
+          {/* Quick Issue Filing Launchpad (Students only) */}
+          {!isAdmin ? (
+            <div className="bg-[#FFFBF7] p-4 rounded-xl border border-[#EBD0C2] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-[#3B1F14] text-xs tracking-tight">
+                  Report an issue
+                </h2>
+                <span className="text-[11px] text-[#7D4D38]">Direct dispatch</span>
+              </div>
+              <p className="text-xs text-[#7D4D38] leading-relaxed">
+                Select a facility trade category to start a work order request.
+              </p>
 
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              {CATEGORIES.slice(0, 4).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => onNavigate('report')}
-                  className="p-2.5 text-left bg-white hover:bg-[#FFF4EC] border border-[#E0BCA9] rounded-lg transition-colors text-xs group"
-                >
-                  <span className="font-medium text-[#3B1F14] group-hover:text-[#E84A27] block truncate text-xs transition-colors">
-                    {cat.split('&')[0].trim()}
-                  </span>
-                  <span className="text-[11px] text-[#7D4D38] group-hover:text-[#E84A27] block mt-0.5 transition-colors">
-                    Report an issue →
-                  </span>
-                </button>
-              ))}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                {CATEGORIES.slice(0, 4).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => onNavigate('report')}
+                    className="p-2.5 text-left bg-white hover:bg-[#FFF4EC] border border-[#E0BCA9] rounded-lg transition-colors text-xs group cursor-pointer"
+                  >
+                    <span className="font-medium text-[#3B1F14] group-hover:text-[#E84A27] block truncate text-xs transition-colors">
+                      {cat.split('&')[0].trim()}
+                    </span>
+                    <span className="text-[11px] text-[#7D4D38] group-hover:text-[#E84A27] block mt-0.5 transition-colors">
+                      Report an issue →
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="bg-[#FFFBF7] p-4 rounded-xl border border-[#EBD0C2] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-[#3B1F14] text-xs tracking-tight">
+                  Admin operations console
+                </h2>
+                <span className="text-[11px] text-[#E84A27] font-semibold">Triage & Dispatch</span>
+              </div>
+              <p className="text-xs text-[#7D4D38] leading-relaxed">
+                Review incoming campus tickets, assign field technicians, and update resolution stages.
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admin')}
+                  className="w-full py-2.5 px-3 bg-[#3B1F14] hover:bg-[#23120B] text-white font-semibold rounded-lg text-xs transition-colors text-center cursor-pointer shadow-2xs"
+                >
+                  Open triage dashboard ({triageCount} pending) →
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Live Facilities Dispatch Activity Stream */}
           <div className="bg-[#FFFBF7] p-4 rounded-xl border border-[#EBD0C2] space-y-3">

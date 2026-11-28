@@ -52,8 +52,10 @@ const MainApp: React.FC = () => {
   };
 
   const handleNavigate = (page: PageView) => {
+    // Admins do not file incident reports; redirect to triage
+    const targetPage = isAdmin && page === 'report' ? 'admin' : page;
     setPreviousPage(activePage);
-    setUserNavigatedPage(page);
+    setUserNavigatedPage(targetPage);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -109,7 +111,11 @@ const MainApp: React.FC = () => {
                 )}
 
                 {activePage === 'report' && (
-                  <ReportPage onNavigate={handleNavigate} onSelectIssue={handleSelectIssue} />
+                  isAdmin ? (
+                    <AdminDashboardPage onSelectIssue={handleSelectIssue} />
+                  ) : (
+                    <ReportPage onNavigate={handleNavigate} onSelectIssue={handleSelectIssue} />
+                  )
                 )}
 
                 {activePage === 'my_reports' && (

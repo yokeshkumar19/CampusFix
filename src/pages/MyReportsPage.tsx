@@ -97,15 +97,26 @@ export const MyReportsPage: React.FC<MyReportsPageProps> = ({ onNavigate, onSele
         </div>
 
         <div className="w-full sm:w-auto shrink-0">
-          <Button
-            variant="primary"
-            size="md"
-            className="w-full sm:w-auto"
-            onClick={() => onNavigate('report')}
-            leftIcon={<span aria-hidden="true">+</span>}
-          >
-            New incident report
-          </Button>
+          {!isAdmin ? (
+            <Button
+              variant="primary"
+              size="md"
+              className="w-full sm:w-auto"
+              onClick={() => onNavigate('report')}
+              leftIcon={<span aria-hidden="true">+</span>}
+            >
+              New incident report
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="md"
+              className="w-full sm:w-auto"
+              onClick={() => onNavigate('admin')}
+            >
+              Open triage queue ({issues.filter(i => i.status === 'submitted' || i.status === 'under_review').length}) →
+            </Button>
+          )}
         </div>
       </div>
 
