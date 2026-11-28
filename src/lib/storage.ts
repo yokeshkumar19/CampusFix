@@ -60,7 +60,7 @@ export function createNewIssueReport(payload: IssueFormPayload): IssueReport {
   const newReport: IssueReport = {
     id: newId,
     title: payload.title.trim(),
-    department: payload.department || 'Computer Science & Engineering',
+    department: payload.department || 'CSE',
     category: payload.category,
     urgency: payload.urgency,
     building: payload.building,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { IssueFormPayload, IssueCategory, IssueUrgency } from '../../types/issue';
+import { DEPARTMENTS, type IssueFormPayload, type IssueCategory, type IssueUrgency } from '../../types/issue';
 import { useAuth } from '../../context/AuthContext';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
@@ -33,6 +33,7 @@ export const ExpressReportForm: React.FC<ExpressReportFormProps> = ({
   isSubmitting,
 }) => {
   const { user } = useAuth();
+  const [department, setDepartment] = useState<string>(user?.department || 'CSE');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<IssueCategory>('Facilities & Maintenance');
   const [building, setBuilding] = useState<string>(POPULAR_BUILDINGS[0]);
@@ -91,6 +92,7 @@ export const ExpressReportForm: React.FC<ExpressReportFormProps> = ({
     await onSubmit({
       title,
       category,
+      department,
       urgency,
       building: isOtherBuilding ? customBuilding : building,
       floorZone,
@@ -151,8 +153,27 @@ export const ExpressReportForm: React.FC<ExpressReportFormProps> = ({
           </div>
         </fieldset>
 
-        {/* Location Section */}
+        {/* Location & Department Section */}
         <div className="space-y-4 p-4 sm:p-5 bg-[#FFF8F4] rounded-xl border border-[#EBD0C2]">
+          {/* Department Selection */}
+          <div>
+            <label htmlFor="express-department-select" className="text-xs font-medium text-[#3B1F14] block mb-1.5">
+              Academic department / branch <span className="text-[#E84A27]">*</span>
+            </label>
+            <select
+              id="express-department-select"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              className="w-full h-10 px-3 border border-[#E0BCA9] rounded-lg bg-white text-[#3B1F14] text-xs font-medium focus:ring-1 focus:ring-[#E84A27] focus:border-[#E84A27]"
+            >
+              {DEPARTMENTS.map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label className="text-xs font-medium text-[#3B1F14] block mb-2">
               Select campus building <span className="text-[#E84A27]">*</span>

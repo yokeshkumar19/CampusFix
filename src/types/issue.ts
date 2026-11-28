@@ -10,6 +10,18 @@ export type IssueCategory =
   | 'IT & AV Equipment'
   | 'Safety & Accessibility';
 
+export const DEPARTMENTS = [
+  { id: 'CSE', label: 'CSE (Computer Science & Engineering)' },
+  { id: 'AIDS', label: 'AIDS (Artificial Intelligence & Data Science)' },
+  { id: 'ECE', label: 'ECE (Electronics & Communication Engineering)' },
+  { id: 'VLSI', label: 'VLSI (VLSI Design & Technology)' },
+  { id: 'BIOTECH', label: 'BIOTECH (Biotechnology)' },
+  { id: 'CCE', label: 'CCE (Computer & Communication Engineering)' },
+  { id: 'CSBS', label: 'CSBS (Computer Science & Business Systems)' },
+] as const;
+
+export type DepartmentCode = (typeof DEPARTMENTS)[number]['id'];
+
 export interface TimelineEvent {
   id: string;
   timestamp: string;

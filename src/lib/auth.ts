@@ -124,7 +124,7 @@ export async function registerWithFirebase(payload: RegisterPayload): Promise<Au
     // Enforce default 'student' role in persistent profiles directory
     const adminEmails = getAuthorizedAdminEmails();
     const role: UserRole = adminEmails.has(emailClean) ? 'admin' : 'student';
-    const dept = payload.department?.trim() || 'Computer Science & Engineering';
+    const dept = payload.department?.trim() || 'CSE';
     const userProfile: User = {
       id: cred.user.uid,
       name: payload.name.trim(),

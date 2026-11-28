@@ -57,7 +57,7 @@ export const FlagsmithProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       const currentUid = user?.id || null;
-      const currentDept = user?.department || 'Computer Science & Engineering';
+      const currentDept = user?.department || 'CSE';
 
       if (currentUid) {
         // Authenticated user: identify with Flagsmith to obtain user-targeted variant & traits

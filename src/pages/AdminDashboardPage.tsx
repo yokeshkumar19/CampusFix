@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useIssues } from '../context/IssueContext';
-import type { IssueReport, IssueStatus, IssueCategory } from '../types/issue';
+import { DEPARTMENTS, type IssueReport, type IssueStatus, type IssueCategory } from '../types/issue';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
 import { Textarea } from '../components/common/Textarea';
@@ -24,6 +24,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<IssueStatus | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<IssueCategory | 'all'>('all');
+  const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [isPurging, setIsPurging] = useState(false);
 
   // Status Change Dialog State
@@ -56,9 +57,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       }
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+      if (departmentFilter !== 'all' && item.department !== departmentFilter) return false;
       return true;
     });
-  }, [issues, searchQuery, statusFilter, categoryFilter]);
+  }, [issues, searchQuery, statusFilter, categoryFilter, departmentFilter]);
 
   const openStatusDialog = (issue: IssueReport) => {
     setActiveIssueForStatus(issue);
@@ -211,6 +213,20 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+          <select
+            aria-label="Filter by department"
+            value={departmentFilter}
+            onChange={(e) => setDepartmentFilter(e.target.value)}
+            className="w-full sm:w-auto h-9 text-xs px-2.5 border border-[#E0BCA9] rounded-lg bg-white text-[#3B1F14] font-medium focus:ring-1 focus:ring-[#E84A27] focus:border-[#E84A27]"
+          >
+            <option value="all">All departments</option>
+            {DEPARTMENTS.map((dept) => (
+              <option key={dept.id} value={dept.id}>
+                {dept.id}
+              </option>
+            ))}
+          </select>
+
           <select
             aria-label="Filter by status"
             value={statusFilter}

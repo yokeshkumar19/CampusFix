@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { ForgotPasswordModal } from './ForgotPasswordModal';
+import { DEPARTMENTS } from '../types/issue';
 
 export const LoginPage: React.FC = () => {
   const { login, register, isLoading } = useAuth();
@@ -11,7 +12,7 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [department, setDepartment] = useState('');
+  const [department, setDepartment] = useState('CSE');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
 
@@ -49,7 +50,7 @@ export const LoginPage: React.FC = () => {
         name: name.trim(),
         email: email.trim(),
         password,
-        department: department.trim() || 'Computer Science & Engineering',
+        department: department.trim() || 'CSE',
       });
       if (!res.success) {
         setErrorMessage(res.error || 'Registration failed. Please try again.');
@@ -133,12 +134,27 @@ export const LoginPage: React.FC = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-              <Input
-                label="Campus department / academic unit"
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                helperText="Optional academic unit affiliation."
-              />
+              <div>
+                <label htmlFor="register-department-select" className="block text-xs font-medium text-[#3B1F14] mb-1.5">
+                  Academic department <span className="text-[#E84A27]">*</span>
+                </label>
+                <select
+                  id="register-department-select"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="w-full h-10 px-3 border border-[#E0BCA9] rounded-lg bg-white text-[#3B1F14] text-xs font-medium focus:ring-1 focus:ring-[#E84A27] focus:border-[#E84A27]"
+                  required
+                >
+                  {DEPARTMENTS.map((dept) => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-[#7D4D38] mt-1">
+                  Locks incident feed & reports to your academic department via Flagsmith.
+                </p>
+              </div>
             </>
           )}
 

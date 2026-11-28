@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { IssueFormPayload, IssueCategory, IssueUrgency } from '../../types/issue';
+import { DEPARTMENTS, type IssueFormPayload, type IssueCategory, type IssueUrgency } from '../../types/issue';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
@@ -64,6 +64,7 @@ export const GuidedReportForm: React.FC<GuidedReportFormProps> = ({
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   // Form State
+  const [department, setDepartment] = useState<string>(user?.department || 'CSE');
   const [category, setCategory] = useState<IssueCategory>('Facilities & Maintenance');
   const [building, setBuilding] = useState<string>(BUILDINGS[0]);
   const [floorZone, setFloorZone] = useState<string>('Ground Level / 1st Floor');
@@ -151,6 +152,7 @@ export const GuidedReportForm: React.FC<GuidedReportFormProps> = ({
     await onSubmit({
       title,
       category,
+      department,
       urgency,
       building,
       floorZone,
@@ -265,6 +267,24 @@ export const GuidedReportForm: React.FC<GuidedReportFormProps> = ({
 
             {/* Location selector */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div className="sm:col-span-2">
+                <label htmlFor="guided-department-select" className="text-xs font-medium text-[#3B1F14] block mb-1.5">
+                  Academic department / branch <span className="text-[#E84A27]">*</span>
+                </label>
+                <select
+                  id="guided-department-select"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="w-full h-10 px-3 border border-[#E0BCA9] rounded-lg bg-white text-[#3B1F14] text-xs font-medium focus:ring-1 focus:ring-[#E84A27] focus:border-[#E84A27]"
+                >
+                  {DEPARTMENTS.map((dept) => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <Select
                 label="Campus building"
                 required

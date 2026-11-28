@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useIssues } from '../context/IssueContext';
 import { useAuth } from '../context/AuthContext';
 import { useFlagsmith } from '../context/FlagsmithContext';
-import type { IssueCategory, IssueStatus } from '../types/issue';
+import { DEPARTMENTS, type IssueCategory, type IssueStatus } from '../types/issue';
 import { IncidentTable } from '../components/issues/IncidentTable';
 import { SlideTextButton } from '../components/kokonutui/SlideTextButton';
 import { MetricCard } from '../components/kokonutui/MetricCard';
@@ -27,26 +27,36 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onSelectIs
   const { isAdmin, user } = useAuth();
   const { isDepartmentFilterEnabled } = useFlagsmith();
 
-  // Search, category, and status filter inside dashboard
+  // Search, category, status, and department filter inside dashboard
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<IssueCategory | 'all'>('all');
   const [activeStatus, setActiveStatus] = useState<IssueStatus | 'all'>('all');
+  const [selectedDepartment, setSelectedDepartment] = useState<string>('all');
 
   // Department scoping: when Flagsmith enables department filtering and user is student
-  // Automatically locked to the student's academic department (no manual dropdown)
-  const studentDepartment = user?.department || 'Computer Science & Engineering';
+  const studentDepartment = user?.department || 'CSE';
   const isDepartmentScoped = !isAdmin && isDepartmentFilterEnabled;
 
   // Base issues scoped by department for students when Flagsmith flag is active
   const baseIssues = useMemo(() => {
-    if (!isDepartmentScoped) return issues;
     return issues.filter((item) => {
-      if (!item.department) return false;
-      const dept = item.department.toLowerCase().trim();
-      const sDept = studentDepartment.toLowerCase().trim();
-      return dept === sDept || dept.includes(sDept) || sDept.includes(dept);
+      // If user selected a specific department from the dropdown
+      if (selectedDepartment !== 'all') {
+        if (!item.department) return false;
+        const dept = item.department.toLowerCase().trim();
+        const target = selectedDepartment.toLowerCase().trim();
+        return dept === target || dept.includes(target) || target.includes(dept);
+      }
+      // Otherwise, if Flagsmith department scoping is enabled for students
+      if (isDepartmentScoped) {
+        if (!item.department) return false;
+        const dept = item.department.toLowerCase().trim();
+        const sDept = studentDepartment.toLowerCase().trim();
+        return dept === sDept || dept.includes(sDept) || sDept.includes(dept);
+      }
+      return true;
     });
-  }, [issues, isDepartmentScoped, studentDepartment]);
+  }, [issues, isDepartmentScoped, studentDepartment, selectedDepartment]);
 
   // Operational metrics
   const submittedCount = baseIssues.filter((i) => i.status === 'submitted').length;
@@ -76,7 +86,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onSelectIs
   }, [baseIssues, searchQuery, activeCategory, activeStatus]);
 
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || activeCategory !== 'all' || activeStatus !== 'all'
+    searchQuery.trim() || activeCategory !== 'all' || activeStatus !== 'all' || selectedDepartment !== 'all'
   );
 
   // Aggregate latest timeline activities across all tickets
@@ -254,8 +264,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onSelectIs
               </svg>
             </div>
 
-            {/* Quick Category & Status Selectors */}
+            {/* Quick Department, Category & Status Selectors */}
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 w-full sm:w-auto">
+                <label htmlFor="filter-department-select" className="sr-only">Filter by department</label>
+                <select
+                  id="filter-department-select"
+                  aria-label="Filter by department"
+                  value={selectedDepartment}
+                  onChange={(e) => setSelectedDepartment(e.target.value)}
+                  className="w-full sm:w-auto h-9 text-xs px-2.5 border border-[#E0BCA9] rounded-lg bg-white text-[#3B1F14] font-medium focus:ring-1 focus:ring-[#E84A27] focus:border-[#E84A27]"
+                >
+                  <option value="all">All departments</option>
+                  {DEPARTMENTS.map((dept) => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="flex items-center gap-1.5 w-full sm:w-auto">
                 <label htmlFor="filter-trade-category" className="sr-only">Filter by trade category</label>
                 <select
@@ -298,6 +326,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onSelectIs
                     setSearchQuery('');
                     setActiveCategory('all');
                     setActiveStatus('all');
+                    setSelectedDepartment('all');
                   }}
                   className="h-9 px-2.5 text-xs text-[#E84A27] hover:text-[#C22810] font-medium rounded-lg hover:bg-[#FFF0EB] border border-transparent transition-colors"
                 >
