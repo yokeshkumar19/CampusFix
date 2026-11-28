@@ -61,14 +61,13 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FFF4EC] flex flex-col justify-center items-center p-4 sm:p-6 antialiased selection:bg-[#FFC9A8] selection:text-[#3B1F14]">
       {/* Brand Header */}
-      <div className="text-center mb-6 space-y-1.5">
-        <div className="inline-flex items-center gap-2 mb-1">
-          <div className="w-8 h-8 rounded-lg bg-[#E84A27] text-white flex items-center justify-center font-bold text-sm shadow-xs">
-            CF
-          </div>
-          <span className="font-bold text-2xl text-[#3B1F14] tracking-tight">CampusFix</span>
-        </div>
-        <p className="text-xs text-[#7D4D38] font-normal">
+      <div className="text-center mb-6 space-y-2 flex flex-col items-center">
+        <img
+          src="/campusfix-logo.png"
+          alt="CampusFix - Report. Track. Resolve."
+          className="h-16 sm:h-20 w-auto object-contain drop-shadow-2xs"
+        />
+        <p className="text-xs text-[#7D4D38] font-medium">
           Physical plant operations & infrastructure dispatch
         </p>
       </div>

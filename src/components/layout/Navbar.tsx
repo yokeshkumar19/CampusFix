@@ -41,17 +41,22 @@ export const Navbar: React.FC<NavbarProps> = ({
           type="button"
           onClick={() => setActivePage('landing')}
           className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E84A27] rounded-lg p-1 -m-1"
+          aria-label="CampusFix Operations Hub"
         >
-          <div className="w-7 h-7 rounded-lg bg-[#E84A27] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
-            CF
+          <img
+            src="/campusfix-icon.png"
+            alt="CampusFix"
+            className="w-8 h-8 object-contain shrink-0"
+          />
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-extrabold text-[#0E1E40] text-lg tracking-tight">
+              Campus<span className="text-[#F95700]">Fix</span>
+            </span>
+            <span className="text-[#E0BCA9] hidden sm:inline">•</span>
+            <span className="text-xs text-[#7D4D38] font-medium hidden sm:inline">
+              Report. Track. Resolve.
+            </span>
           </div>
-          <span className="font-bold text-[#3B1F14] text-base tracking-tight">
-            CampusFix
-          </span>
-          <span className="text-[#E0BCA9] hidden sm:inline">•</span>
-          <span className="text-xs text-[#7D4D38] font-normal hidden sm:inline">
-            Physical Plant Operations
-          </span>
         </button>
       </div>
 

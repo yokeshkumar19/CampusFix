@@ -9,11 +9,15 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Col 1 */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded bg-blue-700 text-white flex items-center justify-center font-bold text-xs">
-                CF
-              </div>
-              <span className="text-sm font-bold text-white tracking-tight">CampusFix</span>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/campusfix-icon.png"
+                alt="CampusFix"
+                className="w-7 h-7 object-contain bg-white rounded-md p-0.5 shadow-2xs"
+              />
+              <span className="text-base font-extrabold text-white tracking-tight">
+                Campus<span className="text-[#F95700]">Fix</span>
+              </span>
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
               Institutional infrastructure incident reporting and maintenance tracking portal.
