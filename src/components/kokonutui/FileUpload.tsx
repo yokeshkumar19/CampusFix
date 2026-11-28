@@ -78,12 +78,10 @@ const optimizeImageFile = (file: File): Promise<string> => {
 
 const DEFAULT_ACCEPTED_TYPES = [
   'image/*',
-  '.jpg',
-  '.jpeg',
-  '.png',
-  '.webp',
-  '.heic',
-  '.heif',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
 ];
 
 export const FileUpload: React.FC<FileUploadProps> = ({
@@ -98,7 +96,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   const [previewUrl, setPreviewUrl] = useState<string | null>(initialPreviewUrl || null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  
+  // Dedicated refs: one for direct camera capture, one for gallery/file browsing
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const acceptAttribute = acceptedFileTypes.join(',');
 
@@ -176,8 +177,11 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     setSelectedFile(null);
     setPreviewUrl(null);
     setErrorMessage(null);
-    if (inputRef.current) {
-      inputRef.current.value = '';
+    if (cameraInputRef.current) {
+      cameraInputRef.current.value = '';
+    }
+    if (galleryInputRef.current) {
+      galleryInputRef.current.value = '';
     }
     if (onFileRemove) {
       onFileRemove();
@@ -186,14 +190,25 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
   return (
     <div className={cn('space-y-2', className)}>
-      {/* Hidden file input for replace action */}
+      {/* Native camera capture input (directly triggers mobile camera shutter) */}
       <input
         type="file"
-        ref={inputRef}
+        ref={cameraInputRef}
+        onChange={handleInputChange}
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        aria-label="Take incident photo with camera"
+      />
+
+      {/* Native file/gallery input */}
+      <input
+        type="file"
+        ref={galleryInputRef}
         onChange={handleInputChange}
         accept={acceptAttribute}
         className="hidden"
-        aria-label="Upload incident photo"
+        aria-label="Choose photo from library or files"
       />
 
       {/* Main Dropzone */}
@@ -202,24 +217,13 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'group relative flex flex-col items-center justify-center p-4 sm:p-5 rounded-xl border border-dashed transition-colors',
+          'relative flex flex-col items-center justify-center p-4 sm:p-5 rounded-xl border border-dashed transition-colors',
           previewUrl
             ? 'border-[#E0BCA9] bg-white'
-            : 'border-[#E0BCA9] bg-white hover:bg-[#FFFBF7] hover:border-[#D49880]',
+            : 'border-[#E0BCA9] bg-[#FFFBF7] hover:bg-[#FFF5EF] hover:border-[#D49880]',
           isDragging && 'border-[#E84A27] bg-[#FFF0EB]'
         )}
       >
-        {/* Transparent native file input over the empty dropzone for 100% reliable mobile & desktop file picker */}
-        {!previewUrl && (
-          <input
-            type="file"
-            onChange={handleInputChange}
-            accept={acceptAttribute}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-            aria-label="Click or tap to upload photo"
-          />
-        )}
-
         {previewUrl ? (
           <div className="w-full flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -238,13 +242,25 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                 <div className="text-[11px] text-[#7D4D38] font-mono mt-0.5">
                   {selectedFile ? formatBytes(selectedFile.size) : 'Ready for dispatch'}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => inputRef.current?.click()}
-                  className="text-[11px] text-[#E84A27] hover:underline font-medium mt-0.5 block cursor-pointer"
-                >
-                  Change photo
-                </button>
+                <div className="flex items-center gap-2 mt-1 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="text-[#E84A27] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Camera className="w-3 h-3" />
+                    <span>Retake photo</span>
+                  </button>
+                  <span className="text-[#E0BCA9]">•</span>
+                  <button
+                    type="button"
+                    onClick={() => galleryInputRef.current?.click()}
+                    className="text-[#7D4D38] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Upload className="w-3 h-3" />
+                    <span>Choose different</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -258,20 +274,30 @@ export const FileUpload: React.FC<FileUploadProps> = ({
             </button>
           </div>
         ) : (
-          <div className="flex flex-col items-center text-center space-y-2 pointer-events-none">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-lg bg-[#FAEAE0] text-[#E84A27] flex items-center justify-center border border-[#E0BCA9] group-hover:scale-105 transition-transform">
-                <Upload className="w-4 h-4" />
-              </div>
-              <div className="w-9 h-9 rounded-lg bg-[#FFF5EF] text-[#7D4D38] flex items-center justify-center border border-[#E0BCA9]">
-                <Camera className="w-4 h-4" />
-              </div>
+          <div className="flex flex-col items-center text-center space-y-3 w-full">
+            {/* Primary Action Buttons for Mobile & Desktop */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5 w-full">
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#E84A27] text-white hover:bg-[#D43C1B] active:bg-[#BF3213] text-xs font-semibold shadow-xs cursor-pointer transition-all active:scale-[0.98]"
+              >
+                <Camera className="w-4 h-4 shrink-0" />
+                <span>Take photo</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white text-[#3B1F14] hover:bg-[#FAEAE0] border border-[#E0BCA9] text-xs font-semibold shadow-2xs cursor-pointer transition-all active:scale-[0.98]"
+              >
+                <Upload className="w-4 h-4 shrink-0 text-[#7D4D38]" />
+                <span>Upload from gallery</span>
+              </button>
             </div>
-            <div className="text-xs font-medium text-[#3B1F14]">
-              <span className="text-[#E84A27] underline underline-offset-2">Click to take or upload photo</span>, or drag & drop
-            </div>
+
             <p className="text-[11px] text-[#7D4D38]">
-              Supports Camera photos, JPG, PNG, HEIC, or WebP (auto-optimized)
+              Tap to capture with camera, pick from files, or drag & drop here (auto-optimized)
             </p>
           </div>
         )}
