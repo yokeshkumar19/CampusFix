@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useIssues } from '../context/IssueContext';
 import { DEPARTMENTS, type IssueReport, type IssueStatus, type IssueCategory } from '../types/issue';
 import { Button } from '../components/common/Button';
@@ -69,6 +69,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     setAuditNote('');
     setActionError(null);
   };
+
+  const handleCloseStatusModal = useCallback(() => {
+    setActiveIssueForStatus(null);
+  }, []);
 
   const handleSaveStatus = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -269,7 +273,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {activeIssueForStatus && (
         <Modal
           isOpen={Boolean(activeIssueForStatus)}
-          onClose={() => setActiveIssueForStatus(null)}
+          onClose={handleCloseStatusModal}
           title={`Update #${activeIssueForStatus.id}`}
           description={activeIssueForStatus.title}
         >

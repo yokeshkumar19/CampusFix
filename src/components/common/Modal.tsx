@@ -19,38 +19,52 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElement = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    if (isOpen) {
-      previouslyFocusedElement.current = document.activeElement as HTMLElement;
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          onClose();
-        }
-      };
+  useEffect(() => {
+    if (!isOpen) return;
 
-      document.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
+    previouslyFocusedElement.current = document.activeElement as HTMLElement;
 
-      // Focus first focusable element inside modal
-      const timer = setTimeout(() => {
-        const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
+
+    // Focus first interactive form field once on modal open
+    const timer = setTimeout(() => {
+      if (dialogRef.current && !dialogRef.current.contains(document.activeElement)) {
+        const firstField = dialogRef.current.querySelector<HTMLElement>(
+          'input:not([type="hidden"]), select, textarea'
         );
-        if (focusable && focusable.length > 0) {
-          focusable[0].focus();
+        if (firstField) {
+          firstField.focus();
+        } else {
+          const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          );
+          if (focusable && focusable.length > 0) {
+            focusable[0].focus();
+          }
         }
-      }, 30);
+      }
+    }, 50);
 
-      return () => {
-        clearTimeout(timer);
-        document.removeEventListener('keydown', handleKeyDown);
-        document.body.style.overflow = '';
-        previouslyFocusedElement.current?.focus();
-      };
-    }
-  }, [isOpen, onClose]);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+      previouslyFocusedElement.current?.focus();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
