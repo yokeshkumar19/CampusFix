@@ -30,7 +30,7 @@ CampusFix is a campus infrastructure management platform that connects students 
 
 CampusFix uses Flagsmith for feature management and A/B experimentation.
 
-### Feature Flag: `report_form_variant`
+### Feature Flag: `"report_form_variant"`
 
 | Variant | Experience |
 | :--- | :--- |
@@ -71,7 +71,7 @@ Install project dependencies:
 npm install
 ```
 
-Configure the required Firebase and Flagsmith environment variables in `.env.local` (or `.env`).
+Configure the required Firebase and Flagsmith environment variables in `.env.local`.
 
 Start the development server:
 
