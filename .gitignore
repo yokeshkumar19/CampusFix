@@ -28,3 +28,10 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+*.pem
+*.key
+*serviceAccount*.json
+
+# Deploy and cache
+.vercel
+.firebase
